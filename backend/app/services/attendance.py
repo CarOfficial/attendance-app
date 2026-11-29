@@ -504,10 +504,23 @@ def record_metrics(rec: AttendanceRecord, sched, leaves=()) -> tuple[int, int]:
             late = int(round((ci_hour - threshold) * 60))
     if co is None:
         return late, 0
+    # Worked minutes, minus approved hourly leave that falls inside the presence.
+    worked_minutes = (co - ci).total_seconds() / 60.0
+    leave_minutes = 0.0
+    ci_hour = ci.hour + ci.minute / 60
+    co_hour = co.hour + co.minute / 60
+    for item in leaves:
+        leave_minutes += max(0.0, min(item.end_hour, co_hour) - max(item.start_hour, ci_hour)) * 60.0
+    worked_minutes = max(0.0, worked_minutes - leave_minutes)
     if not work_day:
-        return late, max(0, int((co - ci).total_seconds() // 60))
-    shift_end = at_local(rec.work_date, sched.end_time)
-    overtime = max(0, int((co - shift_end).total_seconds() // 60))
+        # On a non-working day every minute at work is overtime.
+        return late, int(worked_minutes)
+    shift_minutes = (
+        at_local(rec.work_date, sched.end_time) - at_local(rec.work_date, sched.start_time)
+    ).total_seconds() / 60.0
+    # Overtime = anything worked beyond the scheduled shift duration, including
+    # time recorded before the official start hour.
+    overtime = max(0, int(worked_minutes - shift_minutes))
     return late, overtime
 
 

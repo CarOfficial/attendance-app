@@ -54,12 +54,13 @@ DETAIL_HEADERS = [
     "خروج",
     "ساعت کاری",
     "تاخیر",
+    "اضافه‌کاری",
     "خروج زودتر",
-    "شرح کار",
+    "شرح کار / علت غیاب",
     "وضعیت تایید",
 ]
 
-DETAIL_WIDTHS = [12, 11, 26, 10, 10, 11, 9, 12, 48, 26]
+DETAIL_WIDTHS = [12, 11, 26, 10, 10, 11, 9, 11, 12, 48, 26]
 
 HEADER_FILL = PatternFill("solid", fgColor="7E22CE")
 TITLE_FILL = PatternFill("solid", fgColor="4C1D95")
@@ -114,9 +115,14 @@ def _daily_rows(states: list[dict]) -> list[list]:
                 _local_hhmm(s["check_in_at"]),
                 _local_hhmm(s["check_out_at"]),
                 s["hours_worked"] if s["hours_worked"] is not None else "-",
-                "بله" if s["is_late"] else "-",
+                s["late_minutes"] if s.get("late_minutes") else "-",
+                s["overtime_minutes"] if s.get("overtime_minutes") else "-",
                 "بله" if s["left_early"] else "-",
-                s["work_description"] or "-",
+                (
+                    f"علت غیاب: {s['absence_reason']}"
+                    if s.get("absence_reason")
+                    else (s["work_description"] or "-")
+                ),
                 _approval_label(s),
             ]
         )
@@ -171,6 +177,10 @@ def _fill_detail_sheet(ws, title: str, rows: list[list]) -> None:
         hours = ws.cell(row=r, column=6)
         hours.number_format = "0.00"
         hours.alignment = Alignment(horizontal="center", vertical="center")
+        for col in (7, 8):
+            c = ws.cell(row=r, column=col)
+            c.number_format = "0"
+            c.alignment = Alignment(horizontal="center", vertical="center")
         if r % 2 == 0:
             for cell in ws[r]:
                 cell.fill = ALT_FILL

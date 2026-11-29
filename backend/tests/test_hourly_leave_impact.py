@@ -124,7 +124,7 @@ def test_attendance_rows_report_late_and_overtime_minutes(client, admin_token, b
     rows = client.get("/api/v1/admin/attendance", headers=auth_header(admin_token)).json()
     row = next(r for r in rows if r["id"] == created["id"])
     assert row["late_minutes"] == 25  # 08:40 vs. 08:15 (08:00 + 15 min grace)
-    assert row["overtime_minutes"] == 130  # 19:10 vs. 17:00
+    assert row["overtime_minutes"] == 90  # 10.5h worked - 9h shift
 
 
 def test_non_working_day_attendance_counts_as_overtime(client, admin_token, branch):
